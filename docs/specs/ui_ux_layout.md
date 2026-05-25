@@ -25,10 +25,10 @@
   - "Lock In" button to confirm selection.
 
 ## 3. Synchronization & Network Strategy
-To minimize server load and ensure "live" feeling without high-frequency polling:
-- **Lock-and-Sync Protocol:**
-  1. Both clients select an action locally.
-  2. Once "Locked In" or Timer expires, the action ID is sent to the server.
-  3. Server waits for both actions, then broadcasts the "Turn Result Packet" (Player A Action, Player B Action, Random Seed).
-  4. Both clients run the **identical BattleEngine simulation** locally to show the same outcome.
-- **State Management:** Use a centralized state (Zustand) to handle the lock-in status and animation sequences.
+To ensure absolute fairness, prevent desyncs, and maintain a single source of truth, the architecture strictly follows a **Server-Authoritative Model**:
+- **Server-Authoritative Protocol:**
+  1. **Input Only:** Clients select an action locally and send the action ID to the server upon "Lock In" or timer expiration. Clients **do not** perform any AP deduction, damage calculation, or random generation locally.
+  2. **Server Resolution:** The server waits for both actions. Once received, the server's authoritative `BattleEngine` calculates the turn resolution, applies random effects (e.g., Taunt AP loss), and updates player states.
+  3. **State Broadcast:** The server broadcasts the "Turn Result Packet", which includes the events log (who took damage, AP changes) and the exact next state (HP, AP) for both players.
+  4. **Dumb Rendering:** The clients receive this packet, play the sequence of event animations, and strictly snap their local UI state to match the server's exact state.
+- **State Management:** Use a centralized state (Zustand) purely for UI rendering, animation sequencing, and caching the last known server state.
